@@ -5,7 +5,7 @@ import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "output" / "buildings.geojson"
+DATA = Path(__file__).resolve().parent / "data" / "buildings.geojson"
 COLORS = {
     "red": "#d73027",
     "orange": "#fc8d59",
@@ -42,8 +42,14 @@ def load_buildings(path):
 
 
 def style(feature):
-    status = feature["properties"]["triage_status"]
-    return {"fillColor": COLORS[status], "color": "#333333", "weight": 1, "fillOpacity": 0.8}
+    props = feature["properties"]
+    confirmed = props.get("unosat_label") is not None
+    return {
+        "fillColor": COLORS[props["triage_status"]],
+        "color": "#0057ff" if confirmed else "#333333",
+        "weight": 3 if confirmed else 1,
+        "fillOpacity": 0.8,
+    }
 
 
 def build_map(collection):
@@ -78,6 +84,7 @@ def main():
     collection = load_buildings(DATA)
     statuses = sorted({f["properties"]["triage_status"] or "none" for f in collection["features"]})
     chosen = st.sidebar.multiselect("Triage status", statuses, default=statuses)
+    st.sidebar.caption("Blue outline: damage confirmed by UNOSAT")
     feats = [
         f
         for f in collection["features"]
