@@ -39,6 +39,8 @@ streamlit run app/main.py
 
 It opens at http://localhost:8501 and shows the 2,228 buildings of 400 m2 or larger in Saltivka, read from `app/data/buildings.geojson`. That file is precomputed and committed, so the app runs without any other data. Click a building to see its card, use the sidebar to filter by triage colour, and look for the blue outline: buildings where UNOSAT recorded damage.
 
+Two more pages are listed in the sidebar: **Export** (CSV and GeoJSON download, with optional filters) in `app/pages/1_Export.py`, and **Data and limitations** in `app/pages/2_Data_and_limitations.py`. Both read the same file through `app/buildings_data.py`.
+
 The app needs only `app/requirements.txt` (Streamlit, streamlit-folium, folium), so it can be deployed on Streamlit Community Cloud with `app/main.py` as the main file.
 
 ## Run the pipeline
