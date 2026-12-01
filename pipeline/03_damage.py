@@ -1,34 +1,19 @@
-import numpy as np
-import rasterio
-from rasterio.mask import mask
+import pandas as pd
 
-from pipeline.common import DATA, ensure_schema
+from pipeline.common import INTEGRATED, ensure_schema, read_integrated
 
-RASTER = DATA / "in_use" / "pwtt_raster_saltivka_10m.tif"
-PERCENTILE = 90
-SCORE_AT_FULL_DAMAGE = 6.0
+SOURCE = INTEGRATED
 
 
-def pixel_values(raster, geometry):
-    try:
-        masked, _ = mask(raster, [geometry], crop=True, all_touched=True, filled=False)
-    except ValueError:
-        return np.array([])
-    values = masked[0].compressed()
-    return values[~np.isnan(values)]
-
-
-def damage_score(values):
-    if values.size == 0:
-        return None
-    return float(np.clip(np.percentile(values, PERCENTILE) / SCORE_AT_FULL_DAMAGE, 0, 1))
+def load_scores(path):
+    table = read_integrated(path, ["damage_score", "scor_nesigur"])
+    score = pd.to_numeric(table["damage_score"], errors="coerce").clip(0, 1)
+    return score.where(~table["scor_nesigur"].astype(bool))
 
 
 def run(buildings):
-    if not RASTER.exists():
+    if not SOURCE.exists():
         return ensure_schema(buildings)
-    with rasterio.open(RASTER) as raster:
-        scores = [damage_score(pixel_values(raster, geometry)) for geometry in buildings.to_crs(raster.crs).geometry]
     scored = buildings.copy()
-    scored["damage_score"] = scores
+    scored["damage_score"] = scored["building_id"].map(load_scores(SOURCE))
     return ensure_schema(scored)
