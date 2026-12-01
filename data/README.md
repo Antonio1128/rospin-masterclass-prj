@@ -14,12 +14,14 @@ This folder is not tracked by Git, except this file. Copy the inputs from the te
 | File | From | Content |
 |---|---|---|
 | `buildings_osm_ghsl.geojson` | Data/AI | 86,519 OSM buildings with `area_m2`, `levels`, `height_m`, and the GHSL columns `ghsl_anbh_mean` (height), `ghsl_age_majority` and `ghsl_age_period` (epoch). Read by step 02. Height is filled for almost every large building; 85% of the large buildings are "before 1975", which may be a default value. To be confirmed by Data/AI |
-| `pwtt_raster_saltivka_10m.tif` | Data/AI | PWTT raster, one band `pwtt_score`, EPSG:4326, 10 m pixels, Saltivka only. Raw score, not 0-1. Read by step 03 |
+| `saltivka_integrated.geojson` | Data/AI (`saltivka_integrated_v0.geojson`, 1 Dec) | 7,961 Saltivka buildings with typology, `vuln_index_v0`, PWTT statistics, `damage_score`, `unosat_label` (moderate, severe, possible, or none), `split` (calibration or test), `prezis_avariata` and `coherence_status` (always `not_available`). Read by steps 03 and 04. Building ids have no `osm_` prefix. `damage_score` is p90 of the PWTT pixels times about 0.2126, clipped to 1, and is the official score |
+| `saltivka_boundary.geojson` | Data/AI (`saltivka_exact.geojson`) | One polygon with the exact outline of Saltivka |
 
 ## next/
 
 | File | From | Content |
 |---|---|---|
+| `hotspots/` | Data/AI | DBSCAN clusters (200 m, at least 3 buildings) of buildings with UNOSAT damage moderate, severe or destroyed, 400 m2 or larger with at least 4 valid pixels: 71 buildings, 6 hotspots, 47 grouped. `hotspot_contours_v0.geojson` has the outlines, the CSV files the statistics, `hotspots_exposure.py` the code. The exposure summary is for the whole zone, not per building. Exploratory |
 | `typology/` | Data/AI | Typology package v0: `saltivka_typology_v0.geojson` (7,961 Saltivka buildings, 2,228 of them 400 m2 or larger, ids without the `osm_` prefix), `04_typology.py`, `schema.md`, `README.md`, `Reguli_si_mapare_EMS98_v0.xlsx`. About 70% of the 2,228 are `unknown`. The five-category `typology` is not yet in the geojson |
 | `unosat/damage_points.gpkg` | HDX | 520 UNOSAT damage points, layer `Kharkiv_Damage_Points`, sensor date 24 Apr 2022. Classes are numeric codes with no legend. The layer `Area_Of_Interest` in this file is wrong |
 | `unosat/Kharkiv_CDA_20220615/` | HDX | Shapefile with 894 points and several assessments per row |
@@ -28,9 +30,13 @@ This folder is not tracked by Git, except this file. Copy the inputs from the te
 
 | File | From | Content |
 |---|---|---|
-| `buildings_saltivka_damage.geojson` | Data/AI | 7,961 Saltivka buildings with `pwtt_mean`, `pwtt_p90`, `n_pixels`, `scor_nesigur`, `damage_score` (p90 divided by about 7.65, clipped to 1). To compare with step 03 |
+| `buildings_saltivka_damage.geojson` | Data/AI | Earlier damage file for Saltivka with another scale (p90 divided by about 7.65). Replaced by `in_use/saltivka_integrated.geojson` |
 | `typology_v0_old.geojson` | Data/AI | Older typology file, replaced by `next/typology/` |
 | `typology_download.zip` | Data/AI | The download the typology package came from |
+| `pwtt_raster_saltivka_10m.tif` | Data/AI | PWTT raster, one band `pwtt_score`, EPSG:4326, 10 m pixels, Saltivka only. Raw score, not 0-1. No longer read by the pipeline; the score comes from `saltivka_integrated.geojson` |
+| `vulnerability_mapping_handwritten.pdf` | Data/AI | How the 0-1 vulnerability scores were computed: EMS-98 classes A to F mapped to 1.0 to 0.0, weighted average with weights 3, 2, 1 |
+| `triage_decision_tree.pdf` | Data/AI | Triage in three questions: destroyed (red), risk = exposure x vulnerability (orange or yellow), otherwise green. Thresholds are not defined yet |
+| `hotspots_download.zip` | Data/AI | The download the hotspots package came from |
 | `pwtt_qgis_project.qgz` | Data/AI | QGIS project with the raster. Its paths point to the old locations and need re-linking |
 | `pwtt_preview.png` | Data/AI | Preview of the raster |
 | `plan_data_ai_week3.pdf`, `.docx` | Team | Data/AI plan for week 3 |

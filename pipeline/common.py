@@ -1,8 +1,12 @@
 from pathlib import Path
 
+from pyogrio import read_dataframe
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = DATA / "output" / "buildings.geojson"
+INTEGRATED = DATA / "in_use" / "saltivka_integrated.geojson"
+ID_PREFIX = "osm_"
 
 WEB_CRS = 4326
 METRIC_CRS = 32637
@@ -21,6 +25,12 @@ SCHEMA_FIELDS = [
     "triage_status",
     "cost_estimate_usd",
 ]
+
+
+def read_integrated(path, columns):
+    table = read_dataframe(path, columns=["building_id", *columns], read_geometry=False)
+    table["building_id"] = ID_PREFIX + table["building_id"].astype(str)
+    return table.set_index("building_id")
 
 
 def ensure_schema(buildings):

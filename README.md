@@ -45,7 +45,7 @@ It opens at http://localhost:8501 and currently shows 10 fictitious buildings fr
 python -m pipeline.run_all
 ```
 
-Runs steps 02 to 05 in order and writes `data/output/buildings.geojson`. Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 03 reads `data/in_use/pwtt_raster_saltivka_10m.tif` and sets `damage_score` to the 90th percentile of the PWTT pixels inside each building, divided by 6 and clipped to 0-1. The divisor is provisional until Data/AI confirms the scale and threshold. Buildings outside the raster keep `damage_score` as `null`. Steps 04 and 05 pass the data through unchanged for now, and their fields stay `null`.
+Runs steps 02 to 05 in order and writes `data/output/buildings.geojson`. Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 03 reads `data/in_use/saltivka_integrated.geojson` and copies `damage_score`, the PWTT damage score per building computed by Data/AI (90th percentile of the PWTT pixels inside the building, rescaled to 0-1). Scores marked unreliable (fewer than 4 valid pixels) and buildings outside Saltivka keep `damage_score` as `null`. Step 04 reads the same file and copies `unosat_label` (moderate, severe or possible); buildings without a UNOSAT label, or outside Saltivka, keep it `null`. Step 05 passes the data through unchanged for now, and its fields stay `null`.
 
 If `data/output/buildings.geojson` is open in QGIS the run fails when writing it. Close the layer first.
 
@@ -91,6 +91,7 @@ pytest
 | Repo structure, schema, fake sample data | Done |
 | Streamlit map on fake data | Done |
 | Pipeline runner and step 02 (real Kharkiv buildings, 15,811 above 400 m2) | Done |
-| Pipeline step 03 (damage score from the PWTT raster, 2,240 of 15,811 buildings scored) | Done, scale provisional |
-| Pipeline steps 04-05 (validation, triage) | Pass-through |
+| Pipeline step 03 (damage score from the Data/AI integrated file, 2,194 of 15,811 buildings scored) | Done |
+| Pipeline step 04 (UNOSAT label, 82 of 15,811 buildings labelled) | Done; precision, recall and F1 not computed yet |
+| Pipeline step 05 (typology, vulnerability, triage) | Pass-through |
 | Online deploy, export, "Data and limitations" page | Not started |
