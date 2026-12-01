@@ -42,6 +42,19 @@ def select(features, only_red=False, only_unosat=False):
     return chosen
 
 
+def sort_by_damage(features):
+    def key(feature):
+        score = feature["properties"].get("damage_score")
+        return (score is None, -(score or 0))
+
+    return sorted(features, key=key)
+
+
+def pick(features, ids):
+    wanted = set(ids)
+    return [f for f in features if f["properties"]["building_id"] in wanted]
+
+
 def to_csv(features):
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=FIELDS + ["centre_lon", "centre_lat"], lineterminator="\n")
