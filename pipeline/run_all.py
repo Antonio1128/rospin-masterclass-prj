@@ -1,6 +1,6 @@
 import importlib
 
-from pipeline.common import OUTPUT, write
+from pipeline.common import APP_OUTPUT, BOUNDARY, OUTPUT, clip_to_boundary, write
 
 STEPS = ["02_buildings", "03_damage", "04_validate", "05_triage"]
 
@@ -13,6 +13,10 @@ def main():
         print(f"{name}: {len(buildings)} buildings")
     write(buildings)
     print(f"wrote {OUTPUT}")
+    if BOUNDARY.exists():
+        demo = clip_to_boundary(buildings)
+        write(demo, APP_OUTPUT)
+        print(f"wrote {APP_OUTPUT} ({len(demo)} buildings)")
 
 
 if __name__ == "__main__":

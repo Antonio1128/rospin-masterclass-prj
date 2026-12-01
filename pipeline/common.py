@@ -1,11 +1,14 @@
 from pathlib import Path
 
+import geopandas as gpd
 from pyogrio import read_dataframe
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = DATA / "output" / "buildings.geojson"
 INTEGRATED = DATA / "in_use" / "saltivka_integrated.geojson"
+BOUNDARY = DATA / "in_use" / "saltivka_boundary.geojson"
+APP_OUTPUT = ROOT / "app" / "data" / "buildings.geojson"
 ID_PREFIX = "osm_"
 
 WEB_CRS = 4326
@@ -44,3 +47,8 @@ def ensure_schema(buildings):
 def write(buildings, path=OUTPUT):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     buildings.to_crs(WEB_CRS).to_file(path, driver="GeoJSON")
+
+
+def clip_to_boundary(buildings, boundary_path=BOUNDARY):
+    boundary = gpd.read_file(boundary_path).to_crs(buildings.crs).union_all()
+    return buildings[buildings.intersects(boundary)].reset_index(drop=True)

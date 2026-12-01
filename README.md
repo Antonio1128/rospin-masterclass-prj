@@ -37,7 +37,9 @@ Never commit keys, tokens or service-account files.
 streamlit run app/main.py
 ```
 
-It opens at http://localhost:8501 and currently shows 10 fictitious buildings from `tests/fixtures/buildings_fake.geojson`. Click a building to see its card, and use the sidebar to filter by triage colour.
+It opens at http://localhost:8501 and shows the 2,228 buildings of 400 m2 or larger in Saltivka, read from `app/data/buildings.geojson`. That file is precomputed and committed, so the app runs without any other data. Click a building to see its card, use the sidebar to filter by triage colour, and look for the blue outline: buildings where UNOSAT recorded damage.
+
+The app needs only `app/requirements.txt` (Streamlit, streamlit-folium, folium), so it can be deployed on Streamlit Community Cloud with `app/main.py` as the main file.
 
 ## Run the pipeline
 
@@ -45,7 +47,7 @@ It opens at http://localhost:8501 and currently shows 10 fictitious buildings fr
 python -m pipeline.run_all
 ```
 
-Runs steps 02 to 05 in order and writes `data/output/buildings.geojson`. Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 03 reads `data/in_use/saltivka_integrated.geojson` and copies `damage_score`, the PWTT damage score per building computed by Data/AI (90th percentile of the PWTT pixels inside the building, rescaled to 0-1). Scores marked unreliable (fewer than 4 valid pixels) and buildings outside Saltivka keep `damage_score` as `null`. Step 04 reads the same file and copies `unosat_label` (moderate, severe or possible); buildings without a UNOSAT label, or outside Saltivka, keep it `null`. Step 05 passes the data through unchanged for now, and its fields stay `null`.
+Runs steps 02 to 05 in order and writes `data/output/buildings.geojson` (all of Kharkiv) and `app/data/buildings.geojson` (the buildings inside the Saltivka outline, which the app reads). Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 03 reads `data/in_use/saltivka_integrated.geojson` and copies `damage_score`, the PWTT damage score per building computed by Data/AI (90th percentile of the PWTT pixels inside the building, rescaled to 0-1). Scores marked unreliable (fewer than 4 valid pixels) and buildings outside Saltivka keep `damage_score` as `null`. Step 04 reads the same file and copies `unosat_label` (moderate, severe or possible); buildings without a UNOSAT label, or outside Saltivka, keep it `null`. Step 05 sets `triage_status` to `red` for buildings with `damage_score` of 0.83 or more, the same cut-off Data/AI uses for `prezis_avariata`. This threshold is provisional until the calibration is agreed; every other building keeps `triage_status` as `null`, because orange, yellow and green need the exposure score, which is not available yet.
 
 If `data/output/buildings.geojson` is open in QGIS the run fails when writing it. Close the layer first.
 
@@ -93,5 +95,5 @@ pytest
 | Pipeline runner and step 02 (real Kharkiv buildings, 15,811 above 400 m2) | Done |
 | Pipeline step 03 (damage score from the Data/AI integrated file, 2,194 of 15,811 buildings scored) | Done |
 | Pipeline step 04 (UNOSAT label, 82 of 15,811 buildings labelled) | Done; precision, recall and F1 not computed yet |
-| Pipeline step 05 (typology, vulnerability, triage) | Pass-through |
+| Pipeline step 05 (provisional triage: red from the damage score, 63 buildings) | Partial; typology, vulnerability, exposure and cost missing |
 | Online deploy, export, "Data and limitations" page | Not started |
