@@ -66,3 +66,13 @@ def test_geojson_round_trips(features):
 def test_summary_counts(features):
     stats = buildings_data.summary(features)
     assert stats == {"total": 4, "scored": 3, "red": 1, "labelled": 2, "labels": {"severe": 1, "moderate": 1}}
+
+
+def test_pick_keeps_only_the_given_ids(features):
+    chosen = buildings_data.pick(features, ["b", "d"])
+    assert [f["properties"]["building_id"] for f in chosen] == ["b", "d"]
+
+
+def test_sort_by_damage_puts_highest_first_and_missing_last(features):
+    ordered = buildings_data.sort_by_damage(features)
+    assert [f["properties"]["building_id"] for f in ordered] == ["a", "b", "c", "d"]
