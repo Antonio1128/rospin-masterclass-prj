@@ -82,3 +82,11 @@ def summary(features):
         "labelled": sum(labels.values()),
         "labels": dict(labels),
     }
+
+
+def inspection_priorities(features):
+    eligible = [
+        feature for feature in features
+        if feature["properties"].get("triage_status") in {"orange", "yellow", "green"}
+    ]
+    return sort_by_damage(eligible)[:50]
