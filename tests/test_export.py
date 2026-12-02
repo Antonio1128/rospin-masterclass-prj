@@ -76,3 +76,26 @@ def test_pick_keeps_only_the_given_ids(features):
 def test_sort_by_damage_puts_highest_first_and_missing_last(features):
     ordered = buildings_data.sort_by_damage(features)
     assert [f["properties"]["building_id"] for f in ordered] == ["a", "b", "c", "d"]
+
+
+def test_inspection_priorities_exclude_red_and_unassessed():
+    candidates = [
+        feature("red", triage="red", damage=1),
+        feature("unknown", damage=0.8),
+        feature("green", triage="green", damage=0.2),
+        feature("orange", triage="orange", damage=0.7),
+        feature("yellow", triage="yellow", damage=0.4),
+        feature("missing-score", triage="yellow"),
+    ]
+    result = buildings_data.inspection_priorities(candidates)
+    assert [f["properties"]["building_id"] for f in result] == [
+        "orange", "yellow", "green", "missing-score",
+    ]
+
+
+def test_inspection_priorities_limit_after_sorting():
+    candidates = [feature(str(i), triage="orange", damage=i / 100) for i in range(60)]
+    result = buildings_data.inspection_priorities(candidates)
+    assert len(result) == 50
+    assert result[0]["properties"]["building_id"] == "59"
+    assert result[-1]["properties"]["building_id"] == "10"
