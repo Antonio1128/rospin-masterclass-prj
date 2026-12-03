@@ -2,7 +2,7 @@ import importlib
 
 from pipeline.common import APP_OUTPUT, BOUNDARY, OUTPUT, clip_to_boundary, write
 
-STEPS = ["02_buildings", "03_damage", "04_validate", "05_triage"]
+STEPS = ["02_buildings", "02b_typology", "03_damage", "04_validate", "05_triage"]
 
 
 def main():
