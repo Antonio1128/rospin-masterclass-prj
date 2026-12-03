@@ -15,6 +15,7 @@ This folder is not tracked by Git, except this file. Copy the inputs from the te
 |---|---|---|
 | `buildings_osm_ghsl.geojson` | Data/AI | 86,519 OSM buildings with `area_m2`, `levels`, `height_m`, and the GHSL columns `ghsl_anbh_mean` (height), `ghsl_age_majority` and `ghsl_age_period` (epoch). Read by step 02. Height is filled for almost every large building; 85% of the large buildings are "before 1975", which may be a default value. To be confirmed by Data/AI |
 | `saltivka_integrated.geojson` | Data/AI (`saltivka_integrated_v0.geojson`, 1 Dec) | 7,961 Saltivka buildings with typology, `vuln_index_v0`, PWTT statistics, `damage_score`, `unosat_label` (moderate, severe, possible, or none), `split` (calibration or test), `prezis_avariata` and `coherence_status` (always `not_available`). Read by steps 03 and 04. Building ids have no `osm_` prefix. `damage_score` is p90 of the PWTT pixels times about 0.2126, clipped to 1, and is the official score |
+| `saltivka_typology.geojson` | Data/AI (copy of `next/typology/saltivka_typology_v0.geojson`) | Estimated structural type (`typology_estimated`) and vulnerability index (`vuln_index_v0`) for the Saltivka buildings. Read by step 02b |
 | `saltivka_boundary.geojson` | Data/AI (`saltivka_exact.geojson`) | One polygon with the exact outline of Saltivka |
 
 ## next/
