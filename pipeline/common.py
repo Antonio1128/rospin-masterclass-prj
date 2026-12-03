@@ -8,6 +8,7 @@ DATA = ROOT / "data"
 OUTPUT = DATA / "output" / "buildings.geojson"
 INTEGRATED = DATA / "in_use" / "saltivka_integrated.geojson"
 BOUNDARY = DATA / "in_use" / "saltivka_boundary.geojson"
+TYPOLOGY = DATA / "in_use" / "saltivka_typology.geojson"
 APP_OUTPUT = ROOT / "app" / "data" / "buildings.geojson"
 ID_PREFIX = "osm_"
 

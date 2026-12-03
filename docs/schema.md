@@ -11,8 +11,8 @@ Geometry is stored in EPSG:4326. Areas and distances are computed in EPSG:32637 
 | levels | integer | 9 | Data/AI | 2 |
 | height_m | number | 27.0 | Data/AI | 2 |
 | epoch | string | 1975-1990 | Data/AI | 2 |
-| typology | string | panel_block | Data/AI | 5 |
-| vuln_score | number 0-1 | 0.6 | Data/AI | 5 |
+| typology | string | large_panel_candidate | Data/AI | 2b |
+| vuln_score | number 0-1 | 0.6 | Data/AI | 2b |
 | damage_score | number 0-1 | 0.82 | Data/AI | 3 |
 | unosat_label | string | destroyed | Data/AI | 4 |
 | exposure_score | number 0-1 | 0.4 | Data/AI | 5 |
