@@ -1,12 +1,12 @@
 import streamlit as st
 
-from buildings_data import read_collection, summary
+from buildings_data import DATA, read_collection, summary
 
 RED_THRESHOLD = 0.83
 
 
 @st.cache_data
-def load():
+def load(modified_ns):
     return read_collection()
 
 
@@ -17,7 +17,18 @@ st.write(
     "It does not say whether a building is structurally safe."
 )
 
-features = load()["features"]
+try:
+    with st.spinner("Loading building data…"):
+        features = load(DATA.stat().st_mtime_ns)["features"]
+except (OSError, ValueError, TypeError) as error:
+    st.error("Building data could not be loaded. Check app/data/buildings.geojson and reload the app.")
+    with st.expander("Error details"):
+        st.code(str(error))
+    st.stop()
+
+if not features:
+    st.info("No buildings are available in this dataset.")
+    st.stop()
 stats = summary(features)
 labels = stats["labels"]
 with_vulnerability = sum(f["properties"].get("vuln_score") is not None for f in features)
