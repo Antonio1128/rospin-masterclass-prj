@@ -1,13 +1,13 @@
 import pandas as pd
 import streamlit as st
 
-from buildings_data import pick, read_collection, select, sort_by_damage, to_csv, to_geojson
+from buildings_data import DATA, pick, read_collection, select, sort_by_damage, to_csv, to_geojson
 
 TABLE_FIELDS = ["building_id", "triage_status", "damage_score", "unosat_label", "area_m2", "levels", "epoch"]
 
 
 @st.cache_data
-def load():
+def load(modified_ns):
     return read_collection()
 
 
@@ -18,14 +18,29 @@ st.write(
     "Tick the buildings you want in the table, or leave it empty to download everything that matches the filters."
 )
 
-features = load()["features"]
+try:
+    with st.spinner("Loading building data…"):
+        features = load(DATA.stat().st_mtime_ns)["features"]
+except (OSError, ValueError, TypeError) as error:
+    st.error("Building data could not be loaded. Check app/data/buildings.geojson and reload the app.")
+    with st.expander("Error details"):
+        st.code(str(error))
+    st.stop()
+
+if not features:
+    st.info("No buildings are available in this dataset.")
+    st.stop()
 only_red = st.checkbox("Only buildings marked red (high damage score)")
 only_unosat = st.checkbox("Only buildings with a UNOSAT damage label")
 matching = sort_by_damage(select(features, only_red=only_red, only_unosat=only_unosat))
 
 table = pd.DataFrame(
-    [{"Select": False, **{field: f["properties"].get(field) for field in TABLE_FIELDS}} for f in matching]
+    [{"Select": False, **{field: f["properties"].get(field) for field in TABLE_FIELDS}} for f in matching],
+    columns=["Select", *TABLE_FIELDS],
 )
+table["Select"] = table["Select"].astype(bool)
+if not matching:
+    st.info("No buildings match the selected filters. Clear the filters to see available buildings.")
 edited = st.data_editor(
     table,
     hide_index=True,

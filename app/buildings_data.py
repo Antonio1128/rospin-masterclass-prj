@@ -22,7 +22,30 @@ FIELDS = [
 
 
 def read_collection(path=DATA):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    collection = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if not isinstance(collection, dict) or collection.get("type") != "FeatureCollection":
+        raise ValueError("Expected a GeoJSON FeatureCollection.")
+    features = collection.get("features")
+    if not isinstance(features, list):
+        raise ValueError("Expected a list of building features.")
+    for feature in features:
+        if not isinstance(feature, dict) or feature.get("type") != "Feature":
+            raise ValueError("Invalid building feature.")
+        props = feature.get("properties")
+        geometry = feature.get("geometry")
+        if not isinstance(props, dict) or not props.get("building_id"):
+            raise ValueError("A building is missing its ID or properties.")
+        if props.get("triage_status") not in {"red", "orange", "yellow", "green", None}:
+            raise ValueError("A building has an invalid triage status.")
+        if not isinstance(geometry, dict) or geometry.get("type") != "Polygon":
+            raise ValueError("Expected building footprints with Polygon geometry.")
+        rings = geometry.get("coordinates")
+        if not isinstance(rings, list) or not rings or not isinstance(rings[0], list) or len(rings[0]) < 4:
+            raise ValueError("A building has an invalid polygon outline.")
+        if any(not isinstance(point, list) or len(point) < 2
+               or any(not isinstance(value, (int, float)) for value in point[:2]) for point in rings[0]):
+            raise ValueError("A building has invalid coordinates.")
+    return collection
 
 
 def centre(geometry):
