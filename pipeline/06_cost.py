@@ -1,19 +1,27 @@
 import pandas as pd
+
 from pipeline.common import ensure_schema
 
-UAH_PER_M2 = 29318        # costul unitar de reconstructie pentru Harkiv
-UAH_PER_USD = 45.07       # curs oficial BNU, 1 dec 2026
-USD_PER_M2 = UAH_PER_M2 / UAH_PER_USD     # ~650 $/m2
-NET_FACTOR = 0.8          # suprafata utila e aprox 80% din intreaga suprafata, restu sunt peretii
-DESTROYED_THRESHOLD = 0.92   # damage_score peste asta = distrusa complet, nu mai este de interes pentru noi
+UAH_PER_M2 = 29318
+UAH_PER_USD = 45.07
+USD_PER_M2 = UAH_PER_M2 / UAH_PER_USD
+NET_FACTOR = 0.8
+DESTROYED_THRESHOLD = 0.92
+FLOOR_HEIGHT_M = 3
 
-GRADES = {
-    "destroyed": (1.0, 0.8, 1.0),
-    "severe":    (0.6, 0.4, 0.8),
-    "orange":    (0.15, 0.05, 0.3),
-    "yellow":    (0.05, 0.0, 0.1),
-    "green":     (0.0, 0.0, 0.0),
+SHARE_OF_REBUILD_COST = {
+    "destroyed": 1.0,
+    "severe": 0.6,
+    "orange": 0.15,
+    "yellow": 0.05,
+    "green": 0.0,
 }
+
+
+def damage_class(status, damage):
+    if status != "red":
+        return status
+    return "destroyed" if damage >= DESTROYED_THRESHOLD else "severe"
 
 
 def run(buildings):
@@ -21,18 +29,12 @@ def run(buildings):
 
     levels = pd.to_numeric(out["levels"], errors="coerce")
     height = pd.to_numeric(out["height_m"], errors="coerce")
-    levels = levels.fillna((height / 3).round()).fillna(1).clip(lower=1)    # un etaj are aprx 3m, daca nu isi da seama cate etaje are le scoate din impartire
-    area = pd.to_numeric(out["area_m2"], errors="coerce").fillna(0)
-    gross = area * levels
-
+    levels = levels.fillna((height / FLOOR_HEIGHT_M).round()).fillna(1).clip(lower=1)
+    area = pd.to_numeric(out["area_m2"], errors="coerce")
     damage = pd.to_numeric(out["damage_score"], errors="coerce").fillna(0)
-    status = out["triage_status"].fillna("green")
-    cls = status.where(status != "red",
-                       damage.ge(DESTROYED_THRESHOLD).map({True: "destroyed", False: "severe"}))
-    g = cls.map(lambda c: GRADES.get(c, GRADES["green"]))
 
-    out["floor_area_m2"] = (gross * NET_FACTOR).round()
-    out["cost_estimate_usd"] = (gross * NET_FACTOR * USD_PER_M2 * g.apply(lambda t: t[0])).round(-3)
-    out["cost_low_usd"] = (gross * 0.75 * USD_PER_M2 * g.apply(lambda t: t[1])).round(-3)
-    out["cost_high_usd"] = (gross * 0.85 * USD_PER_M2 * g.apply(lambda t: t[2])).round(-3)
+    classes = [damage_class(s, d) for s, d in zip(out["triage_status"], damage)]
+    share = pd.Series(classes, index=out.index).map(SHARE_OF_REBUILD_COST)
+    cost = (area * levels * NET_FACTOR * USD_PER_M2 * share).round(-3)
+    out["cost_estimate_usd"] = cost.where(out["triage_status"].notna() & area.notna())
     return out

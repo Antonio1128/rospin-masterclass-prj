@@ -17,7 +17,7 @@ Geometry is stored in EPSG:4326. Areas and distances are computed in EPSG:32637 
 | unosat_label | string | destroyed | Data/AI | 4 |
 | exposure_score | number 0-1 | 0.4 | Data/AI | 5 |
 | triage_status | red / orange / yellow / green | red | Data/AI | 5 |
-| cost_estimate_usd | number | 1850000 | Data/AI | 5 |
+| cost_estimate_usd | number | 1850000 | Data/AI | 6 |
 
 ## Triage status
 

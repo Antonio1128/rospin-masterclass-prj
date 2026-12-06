@@ -78,7 +78,7 @@ st.markdown(
 - **Vulnerability is mostly assumed.** Only {with_vulnerability:,} of {stats['total']:,} buildings have an estimated structural type. The others show "n/a" on the card but are triaged with 0.60, which is higher than the 0.37 of the most common known type, so an unidentified building can get a more urgent colour than an identified one. With 0.37 a building cannot become orange.
 - **Types are estimates.** They are inferred from OpenStreetMap use, floors and location, mapped to EMS-98 vulnerability classes. They were not checked building by building and the scores were not validated for blast damage.
 - **Exposure depends on the red buildings.** It inherits the errors of the damage score, so a false red raises the colour of its neighbours.
-- **Reconstruction cost is not available yet.** The cards show "n/a".
+- **The cost is a rough order of magnitude.** It is the floor area (footprint times floors, 80% usable) times one unit rate for Kharkiv, converted to US dollars, multiplied by a share that depends on the colour: 100% for red with a damage score of 0.92 or more, 60% for other red, 15% for orange, 5% for yellow and 0% for green. Every red building is counted as damaged, although in testing only about one in four was confirmed, so the total is probably too high. The rate and the shares are provisional and the number of floors is not always reliable. Buildings that were not assessed have no cost.
 - **InSAR coherence was not used.** There are not enough free repeat acquisitions to measure building-level change in Ukraine.
 - **One district, one period.** Results for other cities or dates have not been tested.
 """

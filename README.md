@@ -8,7 +8,7 @@ A map of the large buildings in a bombed city (demo: Kharkiv) where each buildin
 
 | Folder | Content |
 |---|---|
-| `pipeline/` | One script per step, run in order, building `buildings.geojson` end to end: `02_buildings`, `02b_typology`, `03_damage`, `04_validate`, `05_triage.py` |
+| `pipeline/` | One script per step, run in order, building `buildings.geojson` end to end: `02_buildings`, `02b_typology`, `03_damage`, `04_validate`, `05_triage`, `06_cost.py` |
 | `app/` | Streamlit app that reads `buildings.geojson` |
 | `docs/schema.md` | Per-building fields, the contract between Data/AI and Development |
 | `notebooks/` | Exploration; final code moves to `pipeline/` |
@@ -49,7 +49,7 @@ The app needs only `app/requirements.txt` (Streamlit, streamlit-folium, folium),
 python -m pipeline.run_all
 ```
 
-Runs steps 02, 02b, 03, 04 and 05 in order and writes `data/output/buildings.geojson` (all of Kharkiv) and `app/data/buildings.geojson` (the buildings inside the Saltivka outline, which the app reads). Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 02b reads `data/in_use/saltivka_typology.geojson` and copies the estimated structural type and its vulnerability index into `typology` and `vuln_score`; unknown types stay `null`. Step 03 reads `data/in_use/saltivka_integrated.geojson` and copies `damage_score`, the PWTT damage score per building computed by Data/AI (90th percentile of the PWTT pixels inside the building, rescaled to 0-1). Scores marked unreliable (fewer than 4 valid pixels) and buildings outside Saltivka keep `damage_score` as `null`. Step 04 reads the same file and copies `unosat_label` (moderate, severe or possible); buildings without a UNOSAT label, or outside Saltivka, keep it `null`. Step 05 sets `triage_status` to `red` for buildings with `damage_score` of 0.83 or more, the same cut-off Data/AI uses for `prezis_avariata`. `exposure_score` is the number of other red buildings within 200 m divided by 10, at most 1. Risk is exposure times `vuln_score` (0.60 when unknown): 0.40 or more is `orange`, 0.15 or more is `yellow`, otherwise `green`. Buildings without a damage score are never green; they stay `null` unless their risk makes them orange or yellow. All thresholds and the default vulnerability are provisional.
+Runs steps 02, 02b, 03, 04, 05 and 06 in order and writes `data/output/buildings.geojson` (all of Kharkiv) and `app/data/buildings.geojson` (the buildings inside the Saltivka outline, which the app reads). Each step is a module in `pipeline/` with a `run(buildings)` function that takes the buildings table and returns it with its fields filled in. Step 02 reads `data/in_use/buildings_osm_ghsl.geojson`, keeps buildings of at least 400 m2 and converts them to the schema. Height and epoch come from GHSL (a height of 0 counts as missing); levels fall back to the GHSL height divided by 3. The epoch is the dominant one of the GHSL cell, not the age of the building. Step 02b reads `data/in_use/saltivka_typology.geojson` and copies the estimated structural type and its vulnerability index into `typology` and `vuln_score`; unknown types stay `null`. Step 03 reads `data/in_use/saltivka_integrated.geojson` and copies `damage_score`, the PWTT damage score per building computed by Data/AI (90th percentile of the PWTT pixels inside the building, rescaled to 0-1). Scores marked unreliable (fewer than 4 valid pixels) and buildings outside Saltivka keep `damage_score` as `null`. Step 04 reads the same file and copies `unosat_label` (moderate, severe or possible); buildings without a UNOSAT label, or outside Saltivka, keep it `null`. Step 05 sets `triage_status` to `red` for buildings with `damage_score` of 0.83 or more, the same cut-off Data/AI uses for `prezis_avariata`. `exposure_score` is the number of other red buildings within 200 m divided by 10, at most 1. Risk is exposure times `vuln_score` (0.60 when unknown): 0.40 or more is `orange`, 0.15 or more is `yellow`, otherwise `green`. Buildings without a damage score are never green; they stay `null` unless their risk makes them orange or yellow. All thresholds and the default vulnerability are provisional. Step 06 sets `cost_estimate_usd` to floor area (footprint times levels times 0.8) times 650 USD/m2 (29,318 UAH/m2 at 45.07 UAH/USD) times a share of the rebuild cost: 1.0 for red with a damage score of 0.92 or more, 0.6 for other red, 0.15 orange, 0.05 yellow, 0 green. Buildings without a triage status have no cost.
 
 If `data/output/buildings.geojson` is open in QGIS the run fails when writing it. Close the layer first.
 
@@ -70,7 +70,7 @@ Every building is a GeoJSON Feature (Polygon) with these properties. Fields that
 | unosat_label | string | destroyed | Data/AI | 4 |
 | exposure_score | number 0-1 | 0.4 | Data/AI | 5 |
 | triage_status | red / orange / yellow / green | red | Data/AI | 5 |
-| cost_estimate_usd | number | 1850000 | Data/AI | 5 |
+| cost_estimate_usd | number | 1850000 | Data/AI | 6 |
 
 Triage colours: red = destroyed, orange = standing and highly exposed (priority inspection), yellow = near hit areas (monitor), green = no signs.
 
@@ -98,5 +98,6 @@ pytest
 | Pipeline step 03 (damage score from the Data/AI integrated file, 2,194 of 15,811 buildings scored) | Done |
 | Pipeline step 04 (UNOSAT label, 82 of 15,811 buildings labelled) | Done; precision, recall and F1 not computed yet |
 | Pipeline step 02b (structural type and vulnerability) | Done; most large buildings have an unknown type |
-| Pipeline step 05 (provisional triage with exposure and four colours) | Partial; thresholds not validated, cost missing |
+| Pipeline step 05 (provisional triage with exposure and four colours) | Partial; thresholds not validated |
+| Pipeline step 06 (rough reconstruction cost per building) | Done; the rate and the shares are provisional |
 | Online deploy, export, "Data and limitations" page | Done |
