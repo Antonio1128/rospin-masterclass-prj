@@ -8,7 +8,7 @@ A map of the large buildings in a bombed city (demo: Kharkiv) where each buildin
 
 | Folder | Content |
 |---|---|
-| `pipeline/` | One script per step, run in order, building `buildings.geojson` end to end: `01_aoi`, `02_buildings`, `02b_typology`, `03_damage`, `04_validate`, `05_triage.py` |
+| `pipeline/` | One script per step, run in order, building `buildings.geojson` end to end: `02_buildings`, `02b_typology`, `03_damage`, `04_validate`, `05_triage.py` |
 | `app/` | Streamlit app that reads `buildings.geojson` |
 | `docs/schema.md` | Per-building fields, the contract between Data/AI and Development |
 | `notebooks/` | Exploration; final code moves to `pipeline/` |
