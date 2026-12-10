@@ -89,7 +89,7 @@ def test_inspection_priorities_exclude_red_and_unassessed():
     ]
     result = buildings_data.inspection_priorities(candidates)
     assert [f["properties"]["building_id"] for f in result] == [
-        "orange", "yellow", "green", "missing-score",
+        "orange", "yellow", "missing-score", "green",
     ]
 
 
@@ -99,3 +99,13 @@ def test_inspection_priorities_limit_after_sorting():
     assert len(result) == 50
     assert result[0]["properties"]["building_id"] == "59"
     assert result[-1]["properties"]["building_id"] == "10"
+
+
+def test_inspection_priorities_rank_status_before_damage_score():
+    candidates = [
+        feature("green-high", triage="green", damage=0.82),
+        feature("yellow", triage="yellow", damage=0.5),
+        feature("orange-low", triage="orange", damage=0.3),
+    ]
+    result = buildings_data.inspection_priorities(candidates)
+    assert [f["properties"]["building_id"] for f in result] == ["orange-low", "yellow", "green-high"]
