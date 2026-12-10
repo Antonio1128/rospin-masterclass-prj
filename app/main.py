@@ -363,7 +363,7 @@ def change_priority_page(key, page):
 def priorities_view(features, details_page, map_page):
     st.caption("DAMAGE ASSESSMENT / INSPECTION PLANNING")
     st.title("Inspection priorities – top 50")
-    st.write("Recommended order by damage score, highest first.")
+    st.write("Orange first, then yellow, then green; highest damage score first within each group.")
     eligible = [f for f in features if f["properties"].get("triage_status") in {"orange", "yellow", "green"}]
     counts = Counter(f["properties"]["triage_status"] for f in eligible)
     labels = {
@@ -389,7 +389,7 @@ def priorities_view(features, details_page, map_page):
     with st.container(border=True, key="priority-table-card"):
         count, order = st.columns([2, 1])
         count.markdown(f"**{len(priorities)} priority buildings**")
-        order.caption("Damage score · descending ↓")
+        order.caption("Status, then damage score ↓")
         building_table(priorities[start:start + 10], "inspection-priorities", details_page,
             map_page, ranked=True, rank_start=start + 1)
         status, pagination = st.columns([2, 3], vertical_alignment="center")

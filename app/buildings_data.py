@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "data" / "buildings.geojson"
+STATUS_ORDER = {"orange": 0, "yellow": 1, "green": 2}
 FIELDS = [
     "building_id",
     "area_m2",
@@ -112,4 +113,4 @@ def inspection_priorities(features):
         feature for feature in features
         if feature["properties"].get("triage_status") in {"orange", "yellow", "green"}
     ]
-    return sort_by_damage(eligible)[:50]
+    return sorted(sort_by_damage(eligible), key=lambda f: STATUS_ORDER[f["properties"]["triage_status"]])[:50]
